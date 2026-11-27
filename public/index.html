@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050404">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mole Slayer">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="face.png">
 <title>Mole Slayer</title>
 <link rel="icon" href="face.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -217,6 +224,62 @@ body.quake .game{animation:quake .9s cubic-bezier(.36,.07,.19,.97)}
 html{scrollbar-width:none}
 html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}
 .game{max-width:min(720px,calc(100vh - 250px));min-width:min(100%,340px)}
+/* phones */
+@media (max-width:520px){
+  body{padding-top:max(12px,env(safe-area-inset-top))}
+  .game{gap:8px}
+  header{flex-wrap:nowrap;align-items:flex-start}
+  .eyebrow{font-size:10px;margin-bottom:2px}
+  h1{font-size:clamp(24px,8.4vw,34px);letter-spacing:.03em;white-space:nowrap}
+  .sub{font-size:12px;margin-top:4px}
+  .rank-btn{font-size:12px;padding:8px 10px;letter-spacing:.08em;flex:none}
+  .divider svg{width:24px;height:24px}
+  .hud{flex-wrap:nowrap;gap:6px}
+  .chip{flex:1;justify-content:center;padding:6px 6px;font-size:17px;gap:5px;min-width:0}
+  .chip small{font-size:9px;letter-spacing:.08em}
+  .meter{padding:7px 10px}
+  .meter-top span{font-size:10px}
+  .seal{transform:scale(.62);transform-origin:top right;right:10px}
+  .overlay{gap:7px;padding:14px}
+  .overlay p{font-size:13px}
+  .legend{font-size:12px;gap:4px 10px}
+  .btn{font-size:17px;padding:10px 26px}
+}
+/* ===== mobile ===== */
+html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;min-height:100dvh}
+.field{touch-action:none}
+.game{max-width:min(720px,calc(100dvh - 250px))}
+@media (max-width:520px){
+  .game{max-width:none}
+  /* while playing, drop the tagline so the board gets the room */
+  body.playing .eyebrow,body.playing .sub,body.playing .divider{display:none}
+  body.playing h1{font-size:26px}
+  .field{gap:8px;padding:20px 10px 12px}
+  /* taller holes fill a tall phone screen and make bigger targets */
+  .hole{aspect-ratio:3/4}
+  dialog{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0}
+  .roll{height:100%;max-height:100dvh;padding:calc(env(safe-area-inset-top) + 26px) 16px calc(env(safe-area-inset-bottom) + 20px)}
+  .roll::before,.roll::after{left:0;right:0}
+}
+/* phones turned sideways: info on the left, board on the right */
+@media (orientation:landscape) and (max-height:520px){
+  body{padding-block:8px}
+  .game{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"head board" "hud board" "meter board" ". board";column-gap:18px;row-gap:8px;align-items:start}
+  header{grid-area:head;flex-wrap:nowrap}
+  .eyebrow,.sub,.divider{display:none}
+  h1{font-size:28px}
+  .hud{grid-area:hud;flex-wrap:wrap}
+  .meter{grid-area:meter}
+  .field-wrap{grid-area:board;width:calc(100vh - 30px);width:calc(100dvh - 30px)}
+  .field{gap:6px;padding:18px 10px 10px}
+  .overlay{gap:5px;padding:10px}
+  .overlay h2{font-size:20px}
+  .overlay p,.legend{font-size:11px}
+  .btn{font-size:15px;padding:8px 20px}
+  input#nick{padding:5px 10px;font-size:14px}
+  .seal{transform:scale(.5);transform-origin:top right;right:6px}
+}
 @media (prefers-reduced-motion:reduce){.lose-face,.lose-title,.lose-sub,.lose-flash,.peek,body.quake .game{animation:none!important}.lose-face{transform:translate(-50%,0)}}
 @media (prefers-reduced-motion:reduce){.mole{transition:none}.mole.hit,.pop{animation:none;opacity:0}.meter.danger{animation:none}}
 </style>
@@ -319,11 +382,13 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}
     const m = document.createElement('button'); m.className='mole'; m.type='button'; m.tabIndex=-1; m.setAttribute('aria-label','ตุ่น');
     h.appendChild(m); field.appendChild(h);
     const slot = {h,m,kind:null,timer:0,up:false,shownAt:0};
-    m.addEventListener('pointerdown', e => { e.preventDefault(); if(slot.up){ e.stopPropagation(); whack(slot, e); } });
+    // the whole hole is the tap target, so fingers don't have to land exactly on the mole
+    h.addEventListener('pointerdown', e => { if(slot.up){ e.preventDefault(); e.stopPropagation(); whack(slot, e); } });
     holes.push(slot);
   }
 
   // ---------- effects ----------
+  const buzz = pattern => { try{ if(navigator.vibrate) navigator.vibrate(pattern); }catch(e){} };
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const fx = $('fx'), ctx = fx.getContext('2d');
   let parts = [], fxOn = false;
@@ -366,6 +431,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}
     const r=s.m.getBoundingClientRect();
     const x = e?.clientX ?? r.left+r.width/2, y = e?.clientY ?? r.top+r.height*.4;
     replay(s.h,'jolt');
+    buzz(s.kind==='boss' ? [30,30,70] : 12);
     if(s.kind==='boss'){
       fxEl('ring boss', x, y, '', 600);
       burst(x,y,{n:46, speed:12, life:48, size:3.5, colors:['#fff2c0','#ffe08a','#ff5a2a']});
@@ -384,6 +450,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}
     burst(x,y,{n:40, speed:11, life:44, size:3, colors:['#3df06a','#b6ff4a','#ffd21f']});
     burst(x,y,{n:16, speed:3.5, life:55, grav:-.05, size:6, kind:'smoke', colors:['rgba(30,90,40,.7)','rgba(20,40,20,.75)']});
     replay($('field'),'whiff'); replay(s.h,'jolt');
+    buzz([90,40,90]);
   }
   function missFx(x, y){
     fxEl('xmark', x, y, '', 460);
@@ -415,6 +482,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}
   setTimeout(peekOnce, 1200);
 
   function loseFx(){
+    buzz([220,80,220,80,420]);
     if(reduceMotion) return Promise.resolve();
     const L=$('lose');
     // restart the CSS animations each time the sequence plays
@@ -497,6 +565,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}
     holes.forEach(hide); setHUD();
     if($('rankDlg').open) $('rankDlg').close();
     $('openRank').hidden=true;
+    document.body.classList.add('playing');
     $('overlay').hidden=true;
     loop=requestAnimationFrame(frame);
     spawn();
@@ -510,6 +579,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}
     $('loseSub').textContent = `${score} คะแนน · รอด ${Math.floor(lastSurvived)} วินาที`;
     const saving = saveScore(score, Math.floor(lastSurvived));
     await loseFx();
+    document.body.classList.remove('playing');
     $('ovRank').hidden=false;
     $('openRank').hidden=false;
     $('overlay').hidden=false;
