@@ -159,6 +159,9 @@ input#nick{border-color:var(--brass-dim);background:#070606}
 .dot{border-color:var(--brass-dim)}
 .roll{box-shadow:0 10px 40px rgba(0,0,0,.9),inset 0 0 60px rgba(60,30,10,.45)}
 .close{background:#5c0a0d;border:2px solid var(--brass-dim)}
+/* toxic bomb mole: a different colour so players know not to hit it */
+.mole.bomb svg{animation:toxic .5s infinite alternate}
+@keyframes toxic{from{filter:drop-shadow(0 0 4px #3df06a)}to{filter:drop-shadow(0 0 16px #3df06a) brightness(1.15)}}
 /* ===== effects ===== */
 #fx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:40}
 .ring{position:fixed;z-index:41;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:3px solid #ffcf5a;pointer-events:none;animation:ring .35s ease-out forwards;box-shadow:0 0 12px #e0441a}
@@ -224,7 +227,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}
     <div>
       <p class="eyebrow">Purge the burrows</p>
       <h1>Mole Slayer</h1>
-      <p class="sub">ตีตุ่นให้ไว ถ้าช้า ตุ่นจะฝึกจนเก่งเกินแล้วล่อคุณ</p>
+      <p class="sub">ตีตุ่นให้ไว ถ้าช้า ตุ่นจะฝึกจนเก่งเกิน แล้วคุณจะแพ้ตุ่น</p>
     </div>
     <button class="rank-btn" id="openRank" type="button">Ranking</button>
   </header>
@@ -248,7 +251,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}
       <div class="legend">
         <span><i class="dot" style="background:#5b4636"></i>ตุ่นธรรมดา +1</span>
         <span><img class="dot" src="face.png" alt="">ตุ่นบอส +10</span>
-        <span><i class="dot" style="background:var(--blood)"></i>ระเบิด −3</span>
+        <span><i class="dot" style="background:#3df06a;box-shadow:0 0 8px #3df06a"></i>ตุ่นระเบิดสีเขียว ห้ามตี −3</span>
       </div>
       <label for="nick">ชื่อบน Ranking</label>
       <input id="nick" maxlength="20" autocomplete="nickname" placeholder="เช่น ผู้พิพากษาแห่งรูตุ่น">
@@ -306,7 +309,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}
 
   const moleSVG = kind => {
     if (kind === 'boss') return '<div class="face"><img src="face.png" alt=""></div>';
-    if (kind === 'bomb') return `<svg viewBox="0 0 100 110" aria-hidden="true"><path d="M10 110 V48 a40 40 0 0 1 80 0 V110z" fill="#3a2f28" stroke="#000" stroke-width="4"/><path d="M14 46 a36 36 0 0 1 72 0 v10 h-72z" fill="#4a4038" stroke="#000" stroke-width="3"/><rect x="14" y="52" width="72" height="10" fill="#a3171b"/><path d="M20 52 l8 10 M36 52 l8 10 M52 52 l8 10 M68 52 l8 10" stroke="#e9c34a" stroke-width="4"/><circle cx="50" cy="80" r="16" fill="#1c1a18" stroke="#c9a24a" stroke-width="3"/><circle cx="50" cy="80" r="6" fill="#ff5a1f"><animate attributeName="opacity" values="1;.3;1" dur=".6s" repeatCount="indefinite"/></circle><circle cx="35" cy="38" r="4" fill="#ff5a1f"/><circle cx="65" cy="38" r="4" fill="#ff5a1f"/></svg>`;
+    if (kind === 'bomb') return `<svg viewBox="0 0 100 110" aria-hidden="true"><path d="M10 110 V48 a40 40 0 0 1 80 0 V110z" fill="#3df06a" stroke="#06300f" stroke-width="4"/><path d="M10 56 h80 v12 h-80z" fill="#111"/><path d="M14 56 l9 12 M31 56 l9 12 M48 56 l9 12 M65 56 l9 12 M82 56 l8 11" stroke="#ffd21f" stroke-width="6"/><circle cx="50" cy="34" r="15" fill="#0b2a12"/><path d="M50 34 l-8 -13 a15 15 0 0 1 16 0z M50 34 l15 0 a15 15 0 0 1 -8 13z M50 34 l-7 13 a15 15 0 0 1 -8 -13z" fill="#3df06a"/><circle cx="50" cy="34" r="3.5" fill="#0b2a12" stroke="#3df06a" stroke-width="2"/><text x="50" y="86" font-size="15" text-anchor="middle" fill="#06300f" font-family="sans-serif" font-weight="900">ห้ามตี!</text></svg>`;
     return `<svg viewBox="0 0 100 110" aria-hidden="true"><path d="M10 110 V48 a40 40 0 0 1 80 0 V110z" fill="#5b4636" stroke="#000" stroke-width="4"/><path d="M14 44 a36 30 0 0 1 72 0 l-6 6 h-60z" fill="#3b3631" stroke="#000" stroke-width="3"/><path d="M50 14 v34" stroke="#c9a24a" stroke-width="3"/><ellipse cx="50" cy="70" rx="22" ry="16" fill="#b7997a"/><circle cx="36" cy="44" r="5" fill="#ff5a1f"/><circle cx="64" cy="44" r="5" fill="#ff5a1f"/><ellipse cx="50" cy="61" rx="8" ry="6" fill="#7a3a3a" stroke="#000" stroke-width="2"/><path d="M44 72 l3 7 l3 -7 l3 7 l3 -7" fill="#e9e1cf" stroke="#000" stroke-width="1"/></svg>`;
   };
 
@@ -378,8 +381,8 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}
   function bombFx(s, e){
     const r=s.m.getBoundingClientRect();
     const x = e?.clientX ?? r.left+r.width/2, y = e?.clientY ?? r.top+r.height/2;
-    burst(x,y,{n:40, speed:11, life:44, size:3, colors:['#ff5a2a','#ff2a10','#ffb13a']});
-    burst(x,y,{n:16, speed:3.5, life:55, grav:-.05, size:6, kind:'smoke', colors:['rgba(40,30,25,.75)','rgba(120,40,20,.5)']});
+    burst(x,y,{n:40, speed:11, life:44, size:3, colors:['#3df06a','#b6ff4a','#ffd21f']});
+    burst(x,y,{n:16, speed:3.5, life:55, grav:-.05, size:6, kind:'smoke', colors:['rgba(30,90,40,.7)','rgba(20,40,20,.75)']});
     replay($('field'),'whiff'); replay(s.h,'jolt');
   }
   function missFx(x, y){
@@ -453,7 +456,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none}
       // the boss shows up every 4-5 moles
       if(--untilBoss <= 0){ s.kind='boss'; untilBoss = 4 + Math.floor(Math.random()*2); }
       else s.kind = Math.random()<0.16 ? 'bomb' : 'mole';
-      s.m.innerHTML = moleSVG(s.kind); s.m.classList.remove('hit');
+      s.m.innerHTML = moleSVG(s.kind); s.m.classList.remove('hit'); s.m.classList.toggle('bomb', s.kind==='bomb');
       s.up = true; s.shownAt = Date.now(); s.m.classList.add('up');
       const stay = (1200 - skill()*750) * (s.kind==='boss'?0.75:1);
       s.timer = setTimeout(()=>{
